@@ -19,3 +19,6 @@
 [submodule "packages/token-action-hud-impmal"]
 	path = packages/token-action-hud-impmal
 	url = git@github.com:Tiamanti/Token-Action-HUD-Imperium-Maledictum.git
+[submodule "packages/wfrp4e-pursuits"]
+	path = packages/wfrp4e-pursuits
+	url = git@github.com:Tiamanti/WFRP4e-Pursuits.git
