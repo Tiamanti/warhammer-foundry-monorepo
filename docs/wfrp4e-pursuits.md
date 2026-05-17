@@ -36,7 +36,7 @@ wfrp4e-pursuits.mjs  (entry)
 | `src/chat/pursuit-message-simple.mjs` | Simple pursuit setup rendering + action handlers | `renderSimpleSetupContent`, `createSimpleSetupMessage`, `onRenderHTML` |
 | `src/chat/pursuit-message-complex.mjs` | Complex pursuit setup rendering + action handlers + reroll hook | `renderComplexSetupContent`, `createComplexSetupMessage`, `onRenderHTML`, `onTestRolled` |
 | `src/chat/pursuit-round-simple.mjs` | Simple round rendering + resolution | `renderSimpleRoundContent`, `resolveSimpleRound` |
-| `src/chat/pursuit-round-complex.mjs` | Complex round rendering + resolution + catch/escape helpers | `renderComplexRoundContent`, `resolveComplexRound`, `processComplexRoll`, `processComplexSkip`, `postCatchMessage`, `postEscapeMessage`, `onExcludePair`, `onIgnoreQuarry`, `onEndPursuit`, `_complexDistanceMoved`, `_applyPositionDelta` |
+| `src/chat/pursuit-round-complex.mjs` | Complex round rendering + resolution + catch/escape helpers | `renderComplexRoundContent`, `resolveComplexRound`, `processComplexRoll`, `processComplexSkip`, `postCatchMessage`, `postEscapeMessage`, `onExcludePair`, `onIgnoreQuarry`, `onEndPursuit`, `_complexDistanceMoved`, `_applyPositionDelta`, `_isActiveComplexTurn`, `_allComplexActed`, `_matchPursuerToQuarry` |
 
 ---
 
@@ -277,6 +277,28 @@ When a match is found, a one-time `createChatMessage` hook is registered. At the
 
 ---
 
+## Testing
+
+Unit tests live in `packages/wfrp4e-pursuits/tests/`, split by pursuit type:
+
+```
+tests/
+  setup.mjs               # Foundry VTT global stubs (loaded via vitest setupFiles)
+  complex/
+    active-turn.test.mjs      # _isActiveComplexTurn — initiative order
+    all-acted.test.mjs        # _allComplexActed — round completion check
+    complex-distance.test.mjs # _complexDistanceMoved — Character Progress Table
+    match-pursuer.test.mjs    # _matchPursuerToQuarry — catch pairing
+    position-delta.test.mjs   # _applyPositionDelta — per-roll position update
+    process-complex-roll.test.mjs  # processComplexRoll — integration
+  simple/
+    simple-resolution.test.mjs    # _simpleResolutionDelta — round resolution
+```
+
+Run with `npm test` (or `npm run test:watch`) from `packages/wfrp4e-pursuits`.
+
+---
+
 ## Known Gaps
 
 From `packages/wfrp4e-pursuits/docs/GAP-ANALYSIS.md`:
@@ -286,7 +308,7 @@ From `packages/wfrp4e-pursuits/docs/GAP-ANALYSIS.md`:
 | Obstacles system | ❌ Not implemented |
 | Creating obstacles (quarry action) | ❌ Not implemented |
 | Exhaustion / round-threshold Endurance tests | ❌ Not implemented |
-| Initiative order enforcement (roll button gating) | ❌ Roll buttons shown for all simultaneously; only `isActiveTurn` highlight enforces order visually |
+| Initiative order enforcement (roll button gating) | ✅ Roll button only rendered inside `{{#if isActiveTurn}}` in the template; `processComplexRoll` also guards server-side via `_isActiveComplexTurn` |
 | Player reroll tracking | ⚠ `onTestRolled` returns early for non-GM — player Fate Point rerolls do not update pursuit SL |
 | "All rolled" indicator | ⚠ No visual cue; GM must inspect rows manually |
 | Resolve guard (missing rolls) | ⚠ Resolve Round always enabled; resolving early uses SL 0 for anyone who hasn't rolled |
