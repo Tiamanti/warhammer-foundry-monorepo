@@ -13,7 +13,8 @@
     "build:warhammer-library": "npm run build --workspace=packages/warhammer-library",
     "build:wfrp4e": "npm run build --workspace=packages/wfrp4e",
     "build:wfrp4e-pursuits": "npm run build --workspace=packages/wfrp4e-pursuits",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "test:e2e": "npm run test --workspace=packages/foundryvtt-test-framework"
   },
   "keywords": [],
   "author": "",

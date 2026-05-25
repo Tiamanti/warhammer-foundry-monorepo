@@ -9,7 +9,7 @@
 * [ ] Automatic Engage on Melee
     * System setting
 * [X] Armor debufs Language(Magic)
-* [ ] Pursuit
+* [X] Pursuit
     * Check if there is UiA module to allow advanced pursuit
 * [ ] UiA Lossing Group advantage
   - System setting if UiA
