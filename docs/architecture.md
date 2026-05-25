@@ -1,91 +1,102 @@
 # Architecture
 
-## Package Relationships
+## Package Dependency Graph
 
 ```
-warhammer-library (shared library)
+warhammer-library  (warhammer-lib)
     ↑
-    └── Required by: wfrp4e, impmal, oldworld
-    └── Provides: Base classes, UI components, utilities
+    ├── wfrp4e          (game system)
+    ├── impmal          (game system)
+    └── oldworld        (game system)
+
+token-action-hud   (third-party core)
+    ↑
+    ├── token-action-hud-impmal   (owned adapter)
+    └── token-action-hud-wfrp4e  (third-party adapter, reference only)
+
+wfrp4e
+    ↑
+    └── wfrp4e-pursuits  (module — extends wfrp4e commands + hooks)
 ```
 
-Each package is a git submodule pointing to a separate GitHub repository (Tiamanti's account). The library is a Foundry VTT library module (not a playable system).
+Each package is an independent git submodule. The library is a Foundry VTT library module (not playable), loaded before any system.
 
-## warhammer-library
+---
 
-Exports a global `warhammer` namespace that child systems extend/override.
+## Inheritance Chains
 
-**Provides:**
-- Base document classes: `WarhammerActor`, `WarhammerItem`, `WarhammerActiveEffect`, `WarhammerChatMessage`
-- Data model base classes: `BaseWarhammerActorModel`, `BaseWarhammerItemModel`, `WarhammerActiveEffectModel`
-- Shared UI: Dialogs, forms, compendium browser, effect editors
-- Utilities: Socket handlers, sheet helpers, combat helpers, area templates, zone effects
-- Hooks: System-wide event handlers for combat, journals, tables, targeting, etc.
+### Document Classes
 
-**Entry point structure:**
 ```
-src/warhammer-lib.js
-├── system/config.js, document classes, hooks, utilities
-├── global `warhammer` namespace:
-│   ├── warhammer.utility
-│   ├── warhammer.apps
-│   ├── warhammer.models
-│   └── warhammer.documents
-└── registers custom elements (FilterStateElement, CheckboxElement)
+Foundry Actor
+  └── WarhammerActor          (warhammer-library)
+        └── ActorWFRP4e       (wfrp4e)
+
+Foundry Item
+  └── WarhammerItem           (warhammer-library)
+        └── ItemWFRP4e        (wfrp4e)
+
+Foundry ActiveEffect
+  └── WarhammerActiveEffect   (warhammer-library)
+        └── ActiveEffectWFRP4e (wfrp4e)
+
+Foundry ChatMessage
+  └── WarhammerChatMessage    (warhammer-library)
+        └── ChatMessageWFRP4e (wfrp4e)
 ```
 
-**Key subdirectories:**
-- `src/model/` – Data models inheriting from Foundry's DataModel
-- `src/apps/` – UI applications (dialogs, forms, browsers)
-- `src/document/` – Document class overrides
-- `src/sheets/` – Actor and Item sheet implementations
-- `src/hooks/` – Registered Foundry event listeners
-- `src/util/` – Helper utilities
+### Data Models
 
-## Game Systems (wfrp4e, impmal, oldworld)
+```
+Foundry DataModel
+  └── BaseWarhammerModel      (warhammer-library)
+        ├── BaseWarhammerActorModel
+        │     └── BaseActorModel       (wfrp4e)
+        │           ├── CharacterModel
+        │           ├── NPCModel
+        │           ├── CreatureModel
+        │           └── VehicleModel
+        └── BaseWarhammerItemModel
+              └── (per-item models: WeaponModel, SkillModel, …)
+```
 
-Each system's entry point (`wfrp4e.js`, etc.) typically:
-1. Imports actor/item sheets, document classes, data models, config, and hooks
-2. Registers all classes with Foundry's `CONFIG` object
-3. Sets up compatibility/migrations if needed
+### Sheet Classes
 
-**Data model inheritance:**
-- Actor models → `BaseWarhammerActorModel`
-- Item models → `BaseWarhammerItemModel`
-- Active Effect models → `WarhammerActiveEffectModel`
+```
+Foundry ActorSheet (Application V2)
+  └── WarhammerActorSheetV2   (warhammer-library)
+        └── ActorSheetWFRP4e  (wfrp4e base)
+              ├── ActorSheetWFRP4eCharacter
+              ├── ActorSheetWFRP4eNPC
+              ├── ActorSheetWFRP4eCreature
+              └── ActorSheetWFRP4eVehicle
+```
 
-## token-action-hud-impmal
+---
 
-Token Action HUD adapter for the Imperium Maledictum system. Follows the system adapter pattern: TAH Core provides the HUD frame; this module supplies action data and click handling.
+## How Child Systems Extend the Library
 
-**Provides:**
-- `ActionHandlerImpmal` — builds action groups (characteristics, skills, talents, combat, psychic powers, inventory, utility) from actor data
-- `RollHandlerImpmal` — dispatches clicks to ImpMal actor methods (`setupCharacteristicTest`, `setupWeaponTest`, etc.)
-- `SystemManagerImpmal` — registers groups, layout defaults, and settings with TAH Core
+1. **Document classes**: extend `WarhammerActor`, `WarhammerItem`, etc. and override methods as needed. Registered at `init` via `CONFIG.Actor.documentClass = ActorWFRP4e`.
+2. **Data models**: extend `BaseWarhammerActorModel` / `BaseWarhammerItemModel`, call `super.defineSchema()` and merge system-specific fields. Registered via `CONFIG.Actor.dataModels[type] = ModelClass`.
+3. **Sheets**: extend `WarhammerActorSheetV2` / `WarhammerItemSheetV2`. Registered via `Actors.registerSheet()`.
+4. **Config**: merge system-specific entries into `CONFIG.WFRP4E` at init.
+5. **Hooks**: call `warhammer.apps.SocketHandlers` for GM-delegated operations; listen to `wfrp4e:rollTest` etc. for system events.
 
-All three adapter classes are created inside the `tokenActionHudCoreApiReady` hook (factory pattern) because TAH Core base classes don't exist until that hook fires.
+---
 
-**Key subdirectories:**
-- `modules/` — entry point + three adapter classes
-- `styles/` — CSS for overt power and active action button states
-- `languages/` — i18n strings (group names must be pre-localised before returning from `registerDefaults`)
+## wfrp4e-pursuits — Integration Points
 
-See [docs/token-action-hud-impmal.md](token-action-hud-impmal.md) for the full developer reference (data structures, encoded values, roll API, known quirks).
+- Registers `/pursuit` command via `game.wfrp4e.commands.add()` at `setup` hook.
+- Reads actor `Move` characteristic from `actor.system.characteristics.m.value`.
+- Triggers skill tests via `actor.setupSkill(skillName, options)`.
+- Delegates `message.update()` to GM via `warhammer.apps.SocketHandlers.call("updateMessage", …, "GM")`.
+- See [wfrp4e-pursuits.md](wfrp4e-pursuits.md) for full state machine and data shapes.
 
-## wfrp4e-pursuits
+---
 
-Foundry VTT module for the WFRP4e system that implements Simple and Complex Pursuit rules from the rulebook.
+## token-action-hud-impmal — Integration Points
 
-**Provides:**
-- `/pursuit [simple|complex]` chat command (GM-only) that opens a setup card
-- **Simple pursuits** — single shared Distance value (0–10); resolves by comparing best pursuer SL vs worst quarry SL with movement bonuses; ends on catch or escape
-- **Complex pursuits** — per-participant Distance tracking in initiative order; difficulty modifiers from Move attribute; individual catch/escape detection
-- Round log with collapsible history
-- Socket delegation so non-GM players can interact with the cards
-
-**Key subdirectories:**
-- `src/` — module entry point, pursuit data manager, chat card application classes
-- `static/templates/` — Handlebars templates for setup and round cards
-- `languages/` — i18n strings
-
-**Implementation gaps** (see `packages/wfrp4e-pursuits/docs/GAP-ANALYSIS.md`): obstacles system, exhaustion tracking, initiative order enforcement, per-participant skill selection.
+- Runs entirely inside the `tokenActionHudCoreApiReady` hook (TAH Core base classes don't exist before it).
+- Reads actor data from `actor.system` (ImpMal data model paths).
+- Dispatches rolls via `actor.setupCharacteristicTest()`, `actor.setupWeaponTest()`, etc.
+- See [token-action-hud-impmal.md](token-action-hud-impmal.md) for encoded action values and group definitions.

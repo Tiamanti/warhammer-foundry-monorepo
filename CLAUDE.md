@@ -1,52 +1,53 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working in this repository.
-
-## Overview
-
-NPM workspace monorepo — Foundry VTT game systems, a shared library, and companion modules. Foundry VTT 14.x, ES modules, Rollup bundler. Each package is a git submodule.
+NPM workspace monorepo. Foundry VTT 14.x, ES modules, Rollup. Each package is a git submodule.
 
 ## Packages
 
-**Owned (Tiamanti)**
+**Forked upstream repos** (Tiamanti forks — work happens here, MRs go upstream):
 
-| Package | ID | Type | Purpose |
-|---------|-----|------|---------|
-| `packages/warhammer-library` | `warhammer-lib` | Library | Shared base classes and utilities for all Warhammer systems |
-| `packages/wfrp4e` | `wfrp4e` | Game System | Warhammer Fantasy Roleplay 4th Edition |
-| `packages/impmal` | `impmal` | Game System | Warhammer 40k: Imperium Maledictum |
-| `packages/oldworld` | `oldworld-foundryvtt` | Game System | Warhammer: The Old World |
-| `packages/token-action-hud-impmal` | `token-action-hud-imperium-maledictum` | Module | Token Action HUD adapter for Imperium Maledictum |
-| `packages/wfrp4e-pursuits` | `wfrp4e-pursuits` | Module | Simple and Complex pursuit mechanics for WFRP4e |
+| Dir | ID | Description |
+|-----|-----|-------------|
+| `packages/warhammer-library` | `warhammer-lib` | Shared library — base classes, `warhammer` global namespace |
+| `packages/wfrp4e` | `wfrp4e` | WFRP4e game system |
+| `packages/impmal` | `impmal` | Imperium Maledictum game system |
+| `packages/oldworld` | `oldworld-foundryvtt` | The Old World game system |
 
-**Third-party (reference submodules, not built here)**
+**Owned modules** (Tiamanti-authored):
 
-| Package | Purpose |
-|---------|---------|
-| `packages/token-action-hud` | TAH Core (Larkinabout) — base framework consumed by TAH adapters |
-| `packages/token-action-hud-wfrp4e` | TAH adapter for WFRP4e (Foundry-Workshop) — reference implementation |
+| Dir | ID | Description |
+|-----|-----|-------------|
+| `packages/token-action-hud-impmal` | `token-action-hud-imperium-maledictum` | TAH adapter for ImpMal |
+| `packages/wfrp4e-pursuits` | `wfrp4e-pursuits` | Pursuit mechanics module for WFRP4e |
+
+**Third-party reference only** (not built here): `token-action-hud`, `token-action-hud-wfrp4e`.
 
 ## Critical Files (per package)
 
 | File | Purpose |
 |------|---------|
-| `foundry-path.js(mjs)` | Resolves local Foundry install path for watch output |
-| `rollup.config.mjs(.js)` | Bundler configuration |
-| `system.json` / `module.json` | Foundry manifest (entry points, version, compatibility) |
-| `src/{id}.js` | Entry point — registers classes, sheets, hooks with Foundry |
-| `static/templates/` | Handlebars templates (auto-copied to output) |
+| `foundry-path.js(mjs)` | Returns local Foundry install path for watch output |
+| `rollup.config.mjs` | Bundler config |
+| `system.json` / `module.json` | Foundry manifest (entry points, version, compat) |
+| `src/{id}.js` | Entry point — imports and registers everything with Foundry |
+| `static/templates/` | Handlebars templates (auto-copied on build) |
 
-## Build Quick Reference
+## Build
 
 ```bash
-npm run build          # watch mode for development (from package dir)
-npm run release        # production build (from package dir)
-npm run build:all      # production build all packages (from root)
+npm run build          # watch mode — from package dir
+npm run release        # production build — from package dir
+npm run build:all      # all packages — from repo root
 ```
 
 ## Docs
 
-- [Architecture](docs/architecture.md) — package relationships, warhammer-library internals, data model hierarchy
-- [Build System](docs/build.md) — Rollup config, foundry-path setup, plugins, custom packers
-- [Development](docs/development.md) — first-time setup, linting, debugging, testing, known issues
-- [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture, ImpMal data structures, encoded values, roll API
+- [Architecture](docs/architecture.md) — package relationships, inheritance chains
+- [warhammer-library](docs/warhammer-library.md) — `warhammer` global namespace, base classes, extension patterns
+- [wfrp4e](docs/wfrp4e.md) — source file map, actor/item types, roll system
+- [impmal](docs/impmal.md) — source file map, actor/item types, roll system
+- [oldworld](docs/oldworld.md) — source file map, actor/item types, roll system, differences from wfrp4e
+- [Build System](docs/build.md) — Rollup config, foundry-path, plugins, packers
+- [Development](docs/development.md) — setup, linting, debugging, submodule workflow
+- [wfrp4e-pursuits](docs/wfrp4e-pursuits.md) — pursuit module architecture and data shapes
+- [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture and roll API
