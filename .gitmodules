@@ -25,3 +25,6 @@
 [submodule "packages/foundryvtt-test-framework"]
 	path = packages/foundryvtt-test-framework
 	url = git@github.com:Tiamanti/foundryvtt-test-framework.git
+[submodule "packages/maledictum-expanded"]
+	path = packages/maledictum-expanded
+	url = git@github.com:Tiamanti/maledictum-expanded.git
