@@ -241,87 +241,73 @@ actor.system.combat.wounds.value          // current wound count (increases with
 
 ---
 
-## Encoded values
+## Click handling
 
-Actions pass data to the RollHandler via a pipe-delimited `encodedValue` string. The delimiter is `this.delimiter` (set by TAH Core, typically `"|"`).
+All actions use TAH Core 2.0's `onClick` property — a function stored directly on the action object and called by TAH Core on click. There is no `encodedValue` and no `RollHandler` logic; `RollHandler` is an empty stub kept only because `SystemManager.getRollHandler()` must return something.
 
-| Format | Example | Handler |
-|--------|---------|---------|
-| `characteristic\|key` | `characteristic\|ws` | `setupCharacteristicTest(key)` |
-| `skill\|key` | `skill\|awareness` | `setupSkillTest({ key })` |
-| `specialisation\|itemId` | `specialisation\|abc123` | `setupSkillTest({ itemId })` |
-| `weapon\|itemId` | `weapon\|abc123` | `setupWeaponTest(itemId)` |
-| `ammo\|itemId` | `ammo\|abc123` | opens sheet on Combat tab |
-| `combatAction\|key` | `combatAction\|aim` | `useAction`/`clearAction` |
-| `warpCharge\|mastery` | — | `setupSkillTest` psychic mastery |
-| `warpCharge\|purge` | — | `actor.purge()` |
-| `power\|itemId` | `power\|abc123` | `setupPowerTest(itemId)` |
-| `utility\|initiative` | — | `actor.rollInitiative(...)` |
-| `utility\|endTurn` | — | `game.combat.nextTurn()` |
-| `utility\|rest6h` | — | heal TGH bonus wounds + chat msg |
-| `utility\|restDay` | — | heal 2× TGH bonus wounds + chat msg |
+All click logic lives in private methods on `ActionHandlerImpmal`:
 
-The `warpCharge` encoded value (`mastery` vs `purge`) is set at action-build time based on `charge > threshold`. Right-clicking either state always triggers a purge.
+| Action | onClick behaviour |
+|--------|------------------|
+| Characteristic | `actor.setupCharacteristicTest(key)` |
+| Skill | `actor.setupSkillTest({ key })` |
+| Specialisation | `actor.setupSkillTest({ itemId })` |
+| Weapon | `actor.setupWeaponTest(item.id)` |
+| Ammo | opens actor sheet on Combat tab |
+| Combat Action | `actor.useAction(key)` / `actor.clearAction()` (toggles) |
+| Warp Charge | psychic mastery test if `charge > threshold`, else `actor.purge()` |
+| Power | `actor.setupPowerTest(item.id)` |
+| Talent / Trait / Boon-Liability / Inventory | `item.sendToChat()` or `item.sheet.render(true)` |
+| Rest (6h / Day) | heals TGH bonus wounds × multiplier, posts chat message |
+| Initiative | `actor.rollInitiative({ createCombatants: true })` |
+| Initiative All | same, iterating `canvas.tokens.controlled` |
+| End Turn | `game.combat.nextTurn()` |
+| Condition | tiered toggle: none → minor → major → remove |
 
----
+### Warp charge threshold logic
 
-## Click handling in RollHandler
-
-`handleActionClick(event, encodedValue)` uses an early-exit pattern for action types that need special handling before the `isRenderItem()` check:
-
-```javascript
-// Weapon: double-click, right-click, and left-click all differ
-if (actionType === tah.actions.weapon) {
-    if (event.detail >= 2) return this.#openSheetOnCombatTab()   // double-click
-    if (this.isRenderItem()) return this.#handleWeaponEquip(id)  // right-click
-    await this.#handleWeapon(id)                                  // left-click
-    return
-}
-
-// Combat action: right-click opens journal, left-click toggles selection
-if (actionType === tah.actions.combatAction) {
-    if (this.isRenderItem()) return this.#openActionsJournal()
-    await this.#handleCombatAction(id)
-    return
-}
-
-// Warp charge: right-click always purges; left-click depends on encoded value
-if (actionType === tah.actions.warpCharge) {
-    if (this.isRenderItem() || id === 'purge') await this.actor.purge()
-    else await this.actor.setupSkillTest({ key: 'psychic' }, { warp: this.actor.system.warp.state })
-    return
-}
-```
-
-`isRenderItem()` returns `true` on right-click (TAH Core's term for the secondary/context click).
-
-### Weapon equip cycle
-
-For character actors (hands model available):
-```
-Unequipped  →  Right hand  →  Left hand  →  Unequipped
-Two-handed: Unequipped  →  Both hands  →  Unequipped
-```
-
-For NPC actors: toggles `isEquipped` directly (no hand tracking).
+`isOver` (`charge > threshold`) is captured in a closure at action-build time; the `onClick` reads live warp state (`actor.system.warp.state`) at click time so the mastery test always gets the current state.
 
 ### Sheet navigation
 
 ```javascript
-const sheet = this.actor.sheet
+const sheet = actor.sheet
 await sheet.render({ force: true })
 sheet.changeTab?.('combat', 'primary')  // ApplicationV2 tab API
 ```
 
-Used for both ammo left-click and weapon double-click.
+Used by ammo `onClick`.
+
+---
+
+## Context menus
+
+Right-clicking an action opens a TAH Core 2.1 context menu. The hook is registered inside `tokenActionHudCoreApiReady` in the entry point. Each item uses `visible` to guard against firing on wrong action types — `action.system.actionType` is set at build time on every action that participates.
+
+| Action type | Context menu items |
+|-------------|-------------------|
+| Weapon (character) | Equip (Right Hand)\*, Equip (Left Hand)\*†, Unequip\*, Open Sheet |
+| Weapon (NPC) | Equip\*, Unequip\*, Open Sheet |
+| Talent / Trait / Boon-Liability / Power / Inventory / Ammo | Open Sheet |
+| Combat Action | Open Journal |
+| Warp Charge | Purge |
+
+\* Visibility is dynamic: "Equip Right Hand" hides when already in right hand; "Unequip" hides when not held; etc.  
+† Hidden for two-handed weapons.
+
+### `action.system` fields used by context menus
+
+| actionType | Fields |
+|------------|--------|
+| `'weapon'` (character) | `isCharacter: true`, `inLeft`, `inRight`, `isTwoHanded` |
+| `'weapon'` (NPC) | `isCharacter: false`, `isEquipped` |
+| `'combatAction'` | *(none beyond actionType)* |
+| `'warpCharge'` | *(none beyond actionType)* |
+| `'item'` | *(none beyond actionType)* |
 
 ### Actions journal
 
-```javascript
-// constants.journals.actions = 'JournalEntry.hdElQAwiBr5AyoRf.JournalEntryPage.xf46pBDy93sT0ZDl'
-const page = await fromUuid(constants.journals.actions)
-if (page) page.parent.sheet.render(true, { pageId: page.id })
-```
+`constants.journals.actions` stores the UUID for the combat actions journal page, opened by the Combat Action context menu item.
 
 ---
 
@@ -363,7 +349,7 @@ Copy `foundry-path.example.js` → `foundry-path.js` and set the path to your lo
 
 - **Installed version**: `token-action-hud-core` v2.1.1 by Larkinabout (`https://github.com/Larkinabout/fvtt-token-action-hud-core`)
 - The Drental repo (`https://github.com/Drental/fvtt-tokenactionhud`) is the old original codebase and should not be confused with the maintained fork
-- Set `requiredCoreModuleVersion: '2.1'` in `constants.mjs` to match
+- `requiredCoreModuleVersion: '2'` in `constants.mjs` — major version only, as supported since core 2.1
 - In Foundry v14, the core uses `foundry.applications.handlebars.loadTemplates()` to register Handlebars partials — this only runs if `tokenActionHudSystemReady` fires successfully from the adapter
 
 ---
@@ -371,5 +357,5 @@ Copy `foundry-path.example.js` → `foundry-path.js` and set the path to your lo
 ## Known TODOs
 
 - Ammo display: in ImpMal, ammo items are linked to specific weapons rather than being standalone inventory. Consider grouping available ammo under its parent weapon in the Combat tab rather than as a separate flat list.
-- Right-click on skills/characteristics could open the actor sheet focused on that stat (currently unhandled — falls through to default).
+- Skills/characteristics context menu: "Open Sheet" could navigate to the relevant stat on the actor sheet, but ImpMal's sheet API doesn't expose a clean way to do this yet.
 - No vehicle or patron actor support — `buildSystemActions` only handles `character` and `npc` types.
