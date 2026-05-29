@@ -146,9 +146,20 @@ Display convention used in the HUD: `"Awareness – Sight"` (en-dash between ski
 ```javascript
 // item.type === 'weapon'
 item.system.skillTotal              // computed total of the skill used for this weapon
-item.system.damage.value            // base damage value
+item.system.damage.value            // base damage value (post-ammo mods, via computeBase)
 item.system.traits.has('twohanded') // boolean — is this weapon two-handed?
+item.system.mag.value               // magazine capacity (0 for melee)
+item.system.mag.current             // rounds currently loaded
+item.system.selfAmmo                // true for grenadesExplosives category (uses own quantity)
+item.system.quantity                // round count for selfAmmo weapons
+item.system.ammoList                // getter — compatible ammo items from actor inventory
+item.system.ammo.id                 // id of currently loaded ammo item (empty string if none)
 ```
+
+HUD `info2` format per weapon type:
+- Melee: `"5"` (damage only)
+- Ranged: `"5 3/15"` (damage + mag.current/mag.value)
+- Grenade/explosive (selfAmmo): `"5 ×3"` (damage + quantity)
 
 ### Hands (character actors only)
 
@@ -289,7 +300,8 @@ Right-clicking an action opens a TAH Core 2.1 context menu. The hook is register
 | Weapon (character, single-handed) | Equip (Right Hand)\*, Equip (Left Hand)\*, Unequip\*, Open Sheet |
 | Weapon (character, two-handed) | Equip (Both Hands)\*, Unequip\*, Open Sheet |
 | Weapon (NPC) | Equip\*, Unequip\*, Open Sheet |
-| Talent / Trait / Boon-Liability / Power / Inventory / Ammo | Open Sheet |
+| Ammo | *[Weapon name]* (one per compatible weapon in actor)\*, Open Sheet |
+| Talent / Trait / Boon-Liability / Power / Inventory | Open Sheet |
 | Combat Action | Open Journal |
 | Warp Charge | Purge |
 
@@ -301,6 +313,7 @@ Right-clicking an action opens a TAH Core 2.1 context menu. The hook is register
 |------------|--------|
 | `'weapon'` (character) | `isCharacter: true`, `inLeft`, `inRight`, `isTwoHanded` |
 | `'weapon'` (NPC) | `isCharacter: false`, `isEquipped` |
+| `'ammo'` | *(none beyond actionType)* |
 | `'combatAction'` | *(none beyond actionType)* |
 | `'warpCharge'` | *(none beyond actionType)* |
 | `'item'` | *(none beyond actionType)* |
@@ -354,8 +367,48 @@ Copy `foundry-path.example.js` → `foundry-path.js` and set the path to your lo
 
 ---
 
+## Vehicle actors
+
+`buildSystemActions` handles `vehicle` type actors with three dedicated sections:
+
+| Section | Source | Group |
+|---------|--------|-------|
+| Actions | `game.impmal.config.vehicleActions` filtered by `actor.system.category` | `combatAction` |
+| Weapons | `actor.items` where `type === 'weapon'` | `weapon` |
+| Traits | `actor.items` where `type === 'trait'` | `trait` |
+| Utility | Roll Initiative, End Turn | `utility` |
+
+Empty groups (characteristics, skills, warp, inventory, etc.) are auto-hidden by TAH Core.
+
+### Vehicle actions
+
+`game.impmal.config.vehicleActions` is keyed by action id. Each entry has:
+```javascript
+{
+    name: string,                              // i18n key
+    restriction: ((actor) => bool) | undefined // absent = all categories
+}
+```
+Click calls `actor.system.useAction(key)` — the system handles prompting for crew, applying effects, etc. No active-state tracking (vehicles have no `combat.action` field).
+
+Action type used: `vehicleAction`. No context menu.
+
+### Vehicle weapons
+
+Weapons are in `actor.items` (the `DocumentReferenceListModel` for `crew.weapons` / `passengers.weapons` uses `parent.items` as `.relative`, so items appear in both places). `info2` uses `#weaponInfo2` (damage + mag state). `info1` is skipped — skill total requires a wielder's characteristics.
+
+Click calls `actor.setupWeaponTest(item.uuid)` — the full UUID is required so the test system can locate the weapon on the vehicle actor after `checkVehicle()` delegates to a crew member. If no crew or passengers are assigned, a `ui.notifications.warn` is shown instead.
+
+Action type used: `vehicleWeapon`. Context menu: **Open Sheet**.
+
+### Vehicle traits
+
+Vehicle traits (category: `vehicle`) show tooltip from `item.system.description.value`. Click opens the item sheet.
+
+Action type used: `item` (reuses the Open Sheet context menu item already registered for that type).
+
 ## Known TODOs
 
 - Ammo display: in ImpMal, ammo items are linked to specific weapons rather than being standalone inventory. Consider grouping available ammo under its parent weapon in the Combat tab rather than as a separate flat list.
 - Skills/characteristics context menu: "Open Sheet" could navigate to the relevant stat on the actor sheet, but ImpMal's sheet API doesn't expose a clean way to do this yet.
-- No vehicle or patron actor support — `buildSystemActions` only handles `character` and `npc` types.
+- No patron actor support — `buildSystemActions` skips `patron` type actors.

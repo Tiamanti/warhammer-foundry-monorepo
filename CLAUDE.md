@@ -17,6 +17,7 @@ NPM workspace monorepo. Foundry VTT 14.x, ES modules, Rollup. Each package is a 
 
 | Dir | ID | Description |
 |-----|-----|-------------|
+| `packages/maledictum-expanded` | `maledictum-expanded` | NPC compendium expansion for ImpMal |
 | `packages/token-action-hud-impmal` | `token-action-hud-imperium-maledictum` | TAH adapter for ImpMal |
 | `packages/wfrp4e-pursuits` | `wfrp4e-pursuits` | Pursuit mechanics module for WFRP4e |
 
@@ -51,3 +52,4 @@ npm run build:all      # all packages — from repo root
 - [Development](docs/development.md) — setup, linting, debugging, submodule workflow
 - [wfrp4e-pursuits](docs/wfrp4e-pursuits.md) — pursuit module architecture and data shapes
 - [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture and roll API
+- [maledictum-expanded](docs/maledictum-expanded.md) — NPC compendium expansion: RTF pipeline, pack structure, config extensions
