@@ -286,14 +286,14 @@ Right-clicking an action opens a TAH Core 2.1 context menu. The hook is register
 
 | Action type | Context menu items |
 |-------------|-------------------|
-| Weapon (character) | Equip (Right Hand)\*, Equip (Left Hand)\*†, Unequip\*, Open Sheet |
+| Weapon (character, single-handed) | Equip (Right Hand)\*, Equip (Left Hand)\*, Unequip\*, Open Sheet |
+| Weapon (character, two-handed) | Equip (Both Hands)\*, Unequip\*, Open Sheet |
 | Weapon (NPC) | Equip\*, Unequip\*, Open Sheet |
 | Talent / Trait / Boon-Liability / Power / Inventory / Ammo | Open Sheet |
 | Combat Action | Open Journal |
 | Warp Charge | Purge |
 
-\* Visibility is dynamic: "Equip Right Hand" hides when already in right hand; "Unequip" hides when not held; etc.  
-† Hidden for two-handed weapons.
+\* Visibility is dynamic: equip options hide when already held in that hand; "Unequip" hides when not held.
 
 ### `action.system` fields used by context menus
 
