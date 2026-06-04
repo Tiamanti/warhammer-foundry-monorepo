@@ -29,6 +29,16 @@ tools/
   parse-rtf.py              RTF stat block → JSON actor array
   write-pack.mjs            JSON array → Foundry LevelDB compendium
   build-compendiums.mjs     orchestrator: walks beastiary dir, builds all packs, updates module.json
+  system-talents.json       system talent registry (129 items)
+  system-weapons.json       system weapon registry (116 items)
+  system-equipment.json     system equipment registry (59 items)
+  system-powers.json        system psychic power registry (91 items)
+  system-ammo.json          system ammo registry (12 items)
+  system-modifications.json system weapon modification registry (10 items)
+  system-protection.json    system protection/armour registry (32 items)
+docs/
+  traits.md                 auto-generated: all unique NPC traits (system matches + custom)
+  items.md                  auto-generated: all unique weapons, equipment, powers
 ```
 
 ---
@@ -56,24 +66,62 @@ Localisation keys live in `languages/en.json` under the `IMPMAL_EXP` namespace.
 
 `write-pack.mjs` matches parsed NPC items against official system compendium items. When a name matches, the system version is embedded (using the same `_id`), giving actors properly filled item sheets with descriptions, effects, and icons.
 
-| Registry | File | Count | Matched types |
-|----------|------|-------|---------------|
-| `system-talents.json` | `tools/` | 129 | Traits whose name matches a talent |
-| `system-weapons.json` | `tools/` | 116 | Attack entries whose name matches a weapon |
-| `system-equipment.json` | `tools/` | 59 | Possessions whose name matches equipment |
-| `system-powers.json` | `tools/` | 91 | Powers extracted from trait descriptions |
+| Registry | File | Count | How used |
+|----------|------|-------|----------|
+| `system-talents.json` | `tools/` | 129 | Trait names matching a talent → talent item |
+| `system-weapons.json` | `tools/` | 116 | Attack entries (after pre-processing) → weapon item |
+| `system-equipment.json` | `tools/` | 59 | Possession names (after pre-processing) → equipment item |
+| `system-powers.json` | `tools/` | 91 | Powers extracted from trait descriptions → power item |
+| `system-ammo.json` | `tools/` | 12 | `w/ X` weapon suffix or clip-pattern possession → ammo item |
+| `system-modifications.json` | `tools/` | 10 | `Mono-X`, `Silenced X`, `w/ Silencer` → modification item |
+| `system-protection.json` | `tools/` | 32 | Possessions matching armour names → protection item |
 
-Matching uses a three-step cascade: exact lowercase → strip trailing parenthetical → strip all spaces/hyphens (handles "Night Shroud" → "nightshroud").
-
-**Regenerate all registries** (run from monorepo root):
+**Regenerate all registries** (run from monorepo root, Foundry must be closed):
 ```bash
 node tools/generate-item-registries.mjs
 ```
-Replaces `tools/generate-talent-registry.mjs` (legacy).
 
-**Psychic powers** are listed in NPC stat blocks as TRAITS with descriptions matching the pattern `"knows the following X Psychic Powers: A, B, C."`. `parse-rtf.py` extracts these into `parsed.powers[]`; `write-pack.mjs` looks each name up in `system-powers.json`.
+### Name matching (`findInRegistry`)
 
-See [`docs/impmal-system-structure.md`](impmal-system-structure.md) for full schema reference.
+Five-step cascade, applied to every lookup:
+
+1. Exact lowercase: `"Bolt Pistol"` → `"bolt pistol"`
+2. Strip trailing parenthetical: `"Drilled (Kill Team)"` → `"drilled"`
+3. Strip spaces/hyphens: `"Night Shroud"` → `"nightshroud"`
+4. US → UK spelling: `"Armor Bane"` → `"armour bane"`
+5. Strip trailing plural `s`: `"Bolt Pistols"` → `"Bolt Pistol"`
+
+### Weapon name pre-processing (`parseWeaponName`)
+
+Before a weapon entry is looked up, `write-pack.mjs` parses the raw name:
+
+| Pattern | Example | Result |
+|---------|---------|--------|
+| `Nx weapon` / `N× weapon` | `2x Bolt Pistols` | `quantity=2`, baseName=`Bolt Pistols` → matched via plural strip |
+| `Silenced X` / `Suppressed X` | `Silenced Autopistol` | baseName=`Autopistol` + mod `Silencer` |
+| `Mono-X` / `Monosword` | `Mono-Knife` | baseName=`Knife` + mod `Mono-edge` |
+| `X w/ Y` | `Autopistol w/ Manstopper` | baseName=`Autopistol` + ammo `man-stopper bullets` |
+| `X w/ Y` (Y is a mod) | `Sniper Rifle w/ Silencer` | baseName=`Sniper Rifle` + mod `Silencer` |
+| `Power X` (melee, no system hit) | `Power Blade` | baseName=`Power Blade` (custom), `category: power` |
+
+### Equipment name pre-processing (`parseEquipmentName`)
+
+| Pattern | Example | Result |
+|---------|---------|--------|
+| `Nx X` | `2x Krak Grenades` | `quantity=2`, baseName=`Krak Grenades` → plural-stripped |
+| Leading article | `a Backpack` / `An Auspex` | stripped → `Backpack` / `Auspex` |
+| Known alias | `Auspex` | → `Auspex/Scanner` |
+| Known alias | `Chirurgeon's Kit` | → `Chirurgeon's Kit (5 uses)` |
+| Ammo clip pattern | `2x Manstopper clips` | → `Man-Stopper Bullets`, `quantity=2` (ammo registry) |
+| Ammo clip pattern | `2x dumdum clips` | → lookup `dum-dum bullets` (no system entry; stays custom) |
+
+Ammo clip patterns are detected by the presence of words like `clips`, `rounds`, `shells`, `pack` combined with known ammo type keywords (`manstopper`, `dumdum`, etc.).
+
+### Psychic powers
+
+Listed in NPC stat blocks as TRAITS with descriptions like `"knows the following X Psychic Powers: A, B, C."`. `parse-rtf.py` extracts these into `parsed.powers[]` (parentheticals like `(EEV pg. 29)` are stripped). `write-pack.mjs` looks each name up in `system-powers.json`. All 21 distinct power names extracted across the beastiary resolve to system entries.
+
+See [`docs/impmal-system-structure.md`](impmal-system-structure.md) for full item schemas and LevelDB key format.
 
 ---
 
@@ -138,6 +186,21 @@ Pack entries use:
 }
 ```
 
+`build-compendiums.mjs` rewrites `packs` and `packFolders` on every `npm run import`. Other `module.json` sections (`relationships`, `flags`, `esmodules`, etc.) are preserved.
+
+`relationships.requires` declares `impmal-core` and `impmal-inquisition` as required modules — both provide items and asset paths that actors in this module reference.
+
+---
+
+## Reference Docs
+
+Auto-generated from the RTF sources; regenerate after a beastiary update:
+
+| Doc | Generator | Contents |
+|-----|-----------|----------|
+| `docs/traits.md` | `node tools/generate-trait-docs.mjs` (monorepo root) | All unique NPC traits — system talent matches + custom traits with descriptions |
+| `docs/items.md` | `node tools/generate-items-docs.mjs` (monorepo root) | All unique weapons (system/derived/custom), equipment/protection matches, powers |
+
 ---
 
 ## Build
@@ -145,9 +208,11 @@ Pack entries use:
 ```bash
 npm run build      # watch mode — deploys to local Foundry modules dir
 npm run release    # production build
-npm run import     # rebuild all compendium packs from RTF sources
+npm run import     # rebuild all compendium packs from RTF sources (Foundry must be closed)
 ```
 
 `rollup.config.mjs` reads the module id from `module.json`, uses `src/maledictum-expanded.mjs` as input, and outputs to `scripts/maledictum-expanded.mjs`. On each build it deletes the destination `packs/` directory before copying the new packs.
 
 Copy `foundry-path.example.js` to `foundry-path.js` and set your local Foundry modules path.
+
+**Important**: `npm run import` (and `generate-item-registries.mjs`) open the Foundry LevelDB packs directly. Foundry must not be running when these are invoked, otherwise the LevelDB files are locked and iterators will fail silently.

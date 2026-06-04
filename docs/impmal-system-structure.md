@@ -254,6 +254,90 @@ When official modules embed items in actor compendiums, they **reuse the source 
 
 ---
 
+## Additional Item Schemas
+
+### `ammo`
+
+```json
+{
+  "type": "ammo",
+  "name": "Man-Stopper Bullets",
+  "_id": "...",
+  "img": "modules/impmal-core/assets/icons/ammo/ammo.webp",
+  "system": {
+    "notes": { "player": "<html>", "gm": "" },
+    "traits": { "list": [] },
+    "encumbrance": { "value": 0 },
+    "cost": 0,
+    "availability": "scarce",
+    "quantity": 0,
+    "custom": true,
+    "priceMultiplier": 3,
+    "usedWith": "Solid Projectile Weapons, excluding Shotguns",
+    "damage": null,
+    "addedTraits": { "list": [{ "key": "penetrating", "value": "3" }] },
+    "removedTraits": { "list": [] },
+    "range": ""
+  },
+  "effects": []
+}
+```
+
+### `modification`
+
+```json
+{
+  "type": "modification",
+  "name": "Silencer",
+  "_id": "...",
+  "img": "modules/impmal-core/assets/icons/modification/modification.webp",
+  "system": {
+    "notes": { "player": "<html>", "gm": "" },
+    "encumbrance": { "value": 0 },
+    "cost": 0,
+    "availability": "rare",
+    "quantity": 1,
+    "category": "sight|barrel|support|stock|grip",
+    "usedWith": "...",
+    "addedTraits": { "list": [] },
+    "removedTraits": { "list": [] },
+    "enabled": true,
+    "disabled": false
+  },
+  "effects": []
+}
+```
+
+Known modifications (10): Backpack Ammo Supply, Bipod, Exterminator Cartridge, Fire Selector, Laser Sight, Melee Attachment, **Mono-edge**, Omniscope, Omnispex, **Silencer**
+
+### `protection`
+
+```json
+{
+  "type": "protection",
+  "name": "Flak Vest",
+  "_id": "...",
+  "img": "modules/impmal-core/assets/icons/protection/armour.webp",
+  "system": {
+    "notes": { "player": "<html>", "gm": "" },
+    "encumbrance": { "value": 1 },
+    "cost": 0,
+    "availability": "common",
+    "quantity": 1,
+    "equipped": { "value": false, "hand": "" },
+    "traits": { "list": [] },
+    "category": "flak|carapace|mesh|mundane|power|shield",
+    "armour": 3,
+    "locations": { "list": ["body"], "label": "Body" },
+    "damage": {},
+    "rended": {}
+  },
+  "effects": []
+}
+```
+
+---
+
 ## System Item Registries (maledictum-expanded)
 
 Pre-generated registry files at `packages/maledictum-expanded/tools/`:
@@ -264,8 +348,11 @@ Pre-generated registry files at `packages/maledictum-expanded/tools/`:
 | `system-weapons.json` | weapon | 116 |
 | `system-equipment.json` | equipment | 59 |
 | `system-powers.json` | power | 91 |
+| `system-ammo.json` | ammo | 12 |
+| `system-modifications.json` | modification | 10 |
+| `system-protection.json` | protection | 32 |
 
-Regenerate all: `node tools/generate-item-registries.mjs` (from monorepo root).
+Regenerate all (Foundry must be closed): `node tools/generate-item-registries.mjs` (from monorepo root).
 
 Registry entry format:
 ```json
@@ -279,10 +366,17 @@ Registry entry format:
 }
 ```
 
-Matching strategy in `write-pack.mjs` (`findInRegistry`):
-1. Exact lowercase match
-2. Strip trailing parenthetical: `"Drilled (Kill Team)"` → `"Drilled"`
-3. Strip all spaces/hyphens: `"Night Shroud"` → `"nightshroud"`
+`buildItemFromSystem(actorId, registryEntry, systemOverrides)` builds the LevelDB entry pair `[itemEntry, ...effectEntries]`. `systemOverrides` is merged into `item.system` — used to set `quantity` or `category` for derived weapons.
+
+Per-actor deduplication: `addFromSystem(entry, overrides)` helper tracks `seenItemIds` to prevent duplicate system `_id`s within one actor.
+
+### `findInRegistry` matching cascade
+
+1. Exact lowercase
+2. Strip trailing parenthetical: `"Drilled (Kill Team)"` → `"drilled"`
+3. Strip spaces/hyphens: `"Night Shroud"` → `"nightshroud"`
+4. US → UK spelling: `"Armor Bane"` → `"armour bane"`
+5. Strip trailing plural `s`: `"Bolt Pistols"` → `"Bolt Pistol"`
 
 ---
 
@@ -295,9 +389,15 @@ NPC psychic powers are described in the TRAITS section, not as a separate sectio
 "also knows the [Discipline] Psychic Power A."
 ```
 
-Parentheticals are stripped before matching (e.g. `"Astral Telepathy (EEV pg. 29)"` → `"Astral Telepathy"`).
+Parentheticals are stripped before matching (e.g. `"Astral Telepathy (EEV pg. 29)"` → `"Astral Telepathy"`). Oxford-comma lists (`"A, B, and C"`) are split correctly.
 
 Extracted names are stored in `parsed.powers[]` and matched against `system-powers.json` in `write-pack.mjs`.
+
+---
+
+## LevelDB Access Note
+
+The official module packs (`impmal-core/packs/items` etc.) are LevelDB databases. **Foundry VTT must be closed** before opening them with `classic-level` — Foundry holds an exclusive lock, and any iterator opened while Foundry is running will fail with `LEVEL_ITERATOR_NOT_OPEN`. This affects `generate-item-registries.mjs` and `npm run import`.
 
 ---
 
