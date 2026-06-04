@@ -33,7 +33,7 @@ const ITEM_PACKS = [
 ];
 
 const OUT_DIR = path.resolve(__dirname, "../packages/maledictum-expanded/tools");
-const TYPES = ["talent", "weapon", "equipment", "power"];
+const TYPES = ["talent", "weapon", "equipment", "power", "ammo", "modification", "protection"];
 
 // One registry map per type
 const registries = Object.fromEntries(TYPES.map(t => [t, {}]));
@@ -90,10 +90,13 @@ for (const { packId, dir } of ITEM_PACKS) {
 }
 
 const OUT_FILES = {
-  talent:    "system-talents.json",
-  weapon:    "system-weapons.json",
-  equipment: "system-equipment.json",
-  power:     "system-powers.json",
+  talent:       "system-talents.json",
+  weapon:       "system-weapons.json",
+  equipment:    "system-equipment.json",
+  power:        "system-powers.json",
+  ammo:         "system-ammo.json",
+  modification: "system-modifications.json",
+  protection:   "system-protection.json",
 };
 
 for (const type of TYPES) {

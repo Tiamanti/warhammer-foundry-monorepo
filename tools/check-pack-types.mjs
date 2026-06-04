@@ -32,8 +32,8 @@ for (const [aid, actor] of actors) {
   const byType = {};
   for (const it of items) byType[it.type] = (byType[it.type] || 0) + 1;
   console.log(`${actor.name}: ${JSON.stringify(byType)}`);
-  const powers = items.filter(i => i.type === "power");
-  for (const p of powers) console.log(`  power: ${p.name}`);
-  const weapons = items.filter(i => i.type === "weapon");
-  for (const w of weapons) console.log(`  weapon: ${w.name}`);
+  for (const t of ["power", "weapon", "protection", "modification", "ammo"]) {
+    for (const it of items.filter(i => i.type === t))
+      console.log(`  ${t}: ${it.name}`);
+  }
 }
