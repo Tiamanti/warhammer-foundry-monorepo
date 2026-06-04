@@ -53,3 +53,4 @@ npm run build:all      # all packages — from repo root
 - [wfrp4e-pursuits](docs/wfrp4e-pursuits.md) — pursuit module architecture and data shapes
 - [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture and roll API
 - [maledictum-expanded](docs/maledictum-expanded.md) — NPC compendium expansion: RTF pipeline, pack structure, config extensions
+- [ImpMal System Structure](docs/impmal-system-structure.md) — ImpMal pack layout, item types/schemas, LevelDB key format, system registries

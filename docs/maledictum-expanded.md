@@ -52,6 +52,31 @@ Localisation keys live in `languages/en.json` under the `IMPMAL_EXP` namespace.
 
 ---
 
+## System Item Registries
+
+`write-pack.mjs` matches parsed NPC items against official system compendium items. When a name matches, the system version is embedded (using the same `_id`), giving actors properly filled item sheets with descriptions, effects, and icons.
+
+| Registry | File | Count | Matched types |
+|----------|------|-------|---------------|
+| `system-talents.json` | `tools/` | 129 | Traits whose name matches a talent |
+| `system-weapons.json` | `tools/` | 116 | Attack entries whose name matches a weapon |
+| `system-equipment.json` | `tools/` | 59 | Possessions whose name matches equipment |
+| `system-powers.json` | `tools/` | 91 | Powers extracted from trait descriptions |
+
+Matching uses a three-step cascade: exact lowercase → strip trailing parenthetical → strip all spaces/hyphens (handles "Night Shroud" → "nightshroud").
+
+**Regenerate all registries** (run from monorepo root):
+```bash
+node tools/generate-item-registries.mjs
+```
+Replaces `tools/generate-talent-registry.mjs` (legacy).
+
+**Psychic powers** are listed in NPC stat blocks as TRAITS with descriptions matching the pattern `"knows the following X Psychic Powers: A, B, C."`. `parse-rtf.py` extracts these into `parsed.powers[]`; `write-pack.mjs` looks each name up in `system-powers.json`.
+
+See [`docs/impmal-system-structure.md`](impmal-system-structure.md) for full schema reference.
+
+---
+
 ## RTF Import Pipeline
 
 Source RTF files live outside the repo in:
@@ -60,11 +85,26 @@ Source RTF files live outside the repo in:
 ```
 (excluded from git via `.gitignore`)
 
+### Parsed actor output fields
+
+| Field | Source |
+|-------|--------|
+| `name` | filename (strip trailing parenthetical) |
+| `size`, `species`, `faction`, `role` | first stat-block line |
+| `characteristics` | WS\|BS\|… table row |
+| `armour`, `wounds`, `criticals` | Armour\|Wounds\|… row |
+| `initiative`, `speed`, `resolve` | Initiative\|… row |
+| `skill_advances`, `specialisations` | Skills: line |
+| `traits[]` | TRAITS section — `name: description` blocks |
+| `attacks[]` | ATTACKS section — parsed into weapon-like objects |
+| `possessions[]` | Possessions: comma list |
+| `powers[]` | Extracted from trait descriptions by `parse-rtf.py` |
+
 ### Steps
 
 1. **`parse-rtf.py <dir>`** — reads all `.rtf` files in a directory, strips RTF markup via `striprtf`, extracts stat blocks into a JSON actor array. Actor name is derived from the filename by stripping the parenthetical role suffix: `Administratum Overseer (Troop).rtf` → `"Administratum Overseer"`.
 
-2. **`write-pack.mjs <pack-dir>`** — reads JSON from stdin, writes each actor as a LevelDB entry using `classic-level`. Overwrites existing entries with the same name.
+2. **`write-pack.mjs <pack-dir>`** — reads JSON from stdin, writes each actor as a LevelDB entry using `classic-level`. For each item category, checks system registries and uses the system version when a name matches. Overwrites existing entries with the same name.
 
 3. **`build-compendiums.mjs`** — orchestrator (run via `npm run import`):
    - Installs `striprtf` via pip
