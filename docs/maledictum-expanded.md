@@ -29,13 +29,14 @@ tools/
   parse-rtf.py              RTF stat block → JSON actor array
   write-pack.mjs            JSON array → Foundry LevelDB compendium
   build-compendiums.mjs     orchestrator: walks beastiary dir, builds all packs, updates module.json
-  system-talents.json       system talent registry (129 items)
-  system-weapons.json       system weapon registry (116 items)
-  system-equipment.json     system equipment registry (59 items)
-  system-powers.json        system psychic power registry (91 items)
-  system-ammo.json          system ammo registry (12 items)
-  system-modifications.json system weapon modification registry (10 items)
-  system-protection.json    system protection/armour registry (32 items)
+  generate-item-registries.mjs  generates system-*.json from local Foundry install
+  system-talents.json       } generated from official ImpMal modules — gitignored,
+  system-weapons.json       } not committed. Regenerate with: npm run registries
+  system-equipment.json     } (Foundry must be closed; see README)
+  system-powers.json        }
+  system-ammo.json          }
+  system-modifications.json }
+  system-protection.json    }
 docs/
   traits.md                 auto-generated: all unique NPC traits (system matches + custom)
   items.md                  auto-generated: all unique weapons, equipment, powers
@@ -76,9 +77,9 @@ Localisation keys live in `languages/en.json` under the `IMPMAL_EXP` namespace.
 | `system-modifications.json` | `tools/` | 10 | `Mono-X`, `Silenced X`, `w/ Silencer` → modification item |
 | `system-protection.json` | `tools/` | 32 | Possessions matching armour names → protection item |
 
-**Regenerate all registries** (run from monorepo root, Foundry must be closed):
+**Regenerate all registries** (run from `packages/maledictum-expanded`, Foundry must be closed):
 ```bash
-node tools/generate-item-registries.mjs
+npm run registries
 ```
 
 ### Name matching (`findInRegistry`)
@@ -198,8 +199,8 @@ Auto-generated from the RTF sources; regenerate after a beastiary update:
 
 | Doc | Generator | Contents |
 |-----|-----------|----------|
-| `docs/traits.md` | `node tools/generate-trait-docs.mjs` (monorepo root) | All unique NPC traits — system talent matches + custom traits with descriptions |
-| `docs/items.md` | `node tools/generate-items-docs.mjs` (monorepo root) | All unique weapons (system/derived/custom), equipment/protection matches, powers |
+| `docs/traits.md` | `npm run docs:traits` | All unique NPC traits — system talent matches + custom traits with descriptions |
+| `docs/items.md` | `npm run docs:items` | All unique weapons (system/derived/custom), equipment/protection matches, powers |
 
 ---
 
