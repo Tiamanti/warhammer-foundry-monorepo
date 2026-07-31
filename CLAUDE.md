@@ -21,7 +21,13 @@ NPM workspace monorepo. Foundry VTT 14.x, ES modules, Rollup. Each package is a 
 | `packages/token-action-hud-impmal` | `token-action-hud-imperium-maledictum` | TAH adapter for ImpMal |
 | `packages/wfrp4e-pursuits` | `wfrp4e-pursuits` | Pursuit mechanics module for WFRP4e |
 
-**Third-party reference only** (not built here): `token-action-hud`, `token-action-hud-wfrp4e`.
+**Forked third-party** (Tiamanti fork, release to own GitHub only):
+
+| Dir | ID | Description |
+|-----|-----|-------------|
+| `packages/token-action-hud-wfrp4e` | `token-action-hud-wfrp4e` | TAH adapter for WFRP4e — source in `dist/modules/`, release branch publishes to Tiamanti GitHub |
+
+**Third-party reference only** (not built here): `token-action-hud`.
 
 ## Critical Files (per package)
 
@@ -54,3 +60,4 @@ npm run build:all      # all packages — from repo root
 - [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture and roll API
 - [maledictum-expanded](docs/maledictum-expanded.md) — NPC compendium expansion: RTF pipeline, pack structure, config extensions
 - [ImpMal System Structure](docs/impmal-system-structure.md) — ImpMal pack layout, item types/schemas, LevelDB key format, system registries
+- [Token Action HUD WFRP4e](docs/token-action-hud-wfrp4e.md) — fork branch/release pipeline, architecture, action groups, settings

@@ -23,21 +23,31 @@ src/
       standard.js           StandardModel (generic/fallback)
       components/           characteristics.js, details.js, mount.js, status.js, vehicle/
     item/
-      base.js               (if exists) or inline in each model
       skill.js, talent.js, weapon.js, armour.js, spell.js, prayer.js,
       trait.js, career.js, trapping.js, mutation.js, psychology.js,
       disease.js, injury.js, critical.js, container.js, money.js,
       ammunition.js, extendedTest.js, cargo.js, vehicleMod.js,
       vehicleRole.js, vehicleTest.js, template.js, generic.js
-      components/           shared sub-schemas
+      components/
+        base.js             BaseItemModel
+        physical.js         PhysicalItemModel (quantity, encumbrance, price, availability, location)
+        equippable.js       EquippableItemModel extends PhysicalItemModel (adds equipped field)
+        properties.js       PropertiesMixin (qualities/flaws)
+        locational.js       LocationalItemModel (hit location)
+        overcast.js         OvercastItemModel (spells/prayers)
+    message/
+      posted-item.js        PostedItemMessageModel — chat cards for buyable items
+      test.js               Test result messages
+      opposed-result.js, oppose-handler.js, pay.js, credit.js,
+      corruption.js, magic.js, psych.js, xp.js, effect-message.js
   sheets/
     actor/
-      base.js               ActorSheetWFRP4e (common logic)
-      character-sheet.js    Character sheet
-      npc-sheet.js          NPC sheet
-      creature-sheet.js     Creature sheet
-      vehicle-sheet.js      Vehicle sheet
-      standard-sheet.js     Standard sheet
+      base.js               BaseWFRP4eActorSheet extends WarhammerActorSheetV2
+      standard-sheet.js     StandardWFRP4eActorSheet extends BaseWFRP4eActorSheet
+      character-sheet.js    ActorSheetWFRP4eCharacter extends StandardWFRP4eActorSheet
+      npc-sheet.js          ActorSheetWFRP4eNPC extends StandardWFRP4eActorSheet
+      creature-sheet.js     ActorSheetWFRP4eCreature extends StandardWFRP4eActorSheet
+      vehicle-sheet.js      ActorSheetWFRP4eVehicle extends BaseWFRP4eActorSheet
     item/                   Per-item-type sheet files (base.js + one per type)
     journal/                Journal entry sheet(s)
   system/
@@ -77,16 +87,11 @@ src/
     actor-settings.js       Per-actor settings app
     career-selector.js
     effect-config.js        WFRP4eActiveEffectConfig
-    homebrew-settings.js
+    market-wfrp4e.js        MarketWFRP4e — static helpers for money/payment/availability
     item-properties.js
-    market-wfrp4e.js
-    name-gen.js
-    stat-parser.js
     wfrp-browser.js
-    table-settings.js       TableSettingsWFRP4e
     tokenHUD.js
     vehicle-crew.js / vehicle-modifiers.js / vehicle-move.js
-    travel-distance-wfrp4e.js
     edit-test.js            Post-roll test editing
   canvas/                   Canvas layer(s)
 ```
@@ -102,7 +107,7 @@ src/
 | `creature` | `CreatureModel` | `ActorSheetWFRP4eCreature` |
 | `vehicle` | `VehicleModel` | `ActorSheetWFRP4eVehicle` |
 
-All actor models extend `BaseActorModel → BaseWarhammerActorModel`.
+Sheet hierarchy: `Character/NPC/Creature → StandardWFRP4eActorSheet → BaseWFRP4eActorSheet → WarhammerActorSheetV2`
 
 **Common actor model components** (sub-schemas embedded in actor models):
 - `characteristics.js` — WS, BS, S, T, I, Agi, Dex, Int, WP, Fel each as `{ value, advances, calculatedAdvances, initial }`
@@ -110,32 +115,90 @@ All actor models extend `BaseActorModel → BaseWarhammerActorModel`.
 - `details.js` — species, career, age, move, biography, etc.
 - `mount.js` — mounted state (applies to character/NPC)
 
+**Inventory access on actor:** `actor.itemTags["weapon" | "armour" | "ammunition" | "trapping" | "money" | "container" | "cargo"]` returns arrays of items by type.
+
 ---
 
 ## Item Types and Models
 
-| Type | Model |
-|------|-------|
-| `skill` | `SkillModel` |
-| `talent` | `TalentModel` |
-| `weapon` | `WeaponModel` |
-| `armour` | `ArmourModel` |
-| `ammunition` | `AmmunitionModel` |
-| `spell` | `SpellModel` |
-| `prayer` | `PrayerModel` |
-| `trait` | `TraitModel` |
-| `career` | `CareerModel` |
-| `trapping` | `TrappingModel` |
-| `mutation` | `MutationModel` |
-| `psychology` | `PsychologyModel` |
-| `disease` | `DiseaseModel` |
-| `injury` | `InjuryModel` |
-| `critical` | `CriticalModel` |
-| `container` | `ContainerModel` |
-| `money` | `MoneyModel` |
-| `extendedTest` | `ExtendedTestModel` |
-| `cargo` | `CargoModel` |
-| `vehicleMod` | `VehicleModModel` |
+| Type | Model | Inherits |
+|------|-------|---------|
+| `skill` | `SkillModel` | `BaseItemModel` |
+| `talent` | `TalentModel` | `BaseItemModel` |
+| `spell` | `SpellModel` | `OvercastItemModel` |
+| `prayer` | `PrayerModel` | `OvercastItemModel` |
+| `trait` | `TraitModel` | `PropertiesMixin(BaseItemModel)` |
+| `career` | `CareerModel` | `BaseItemModel` |
+| `mutation` | `MutationModel` | `BaseItemModel` |
+| `psychology` | `PsychologyModel` | `BaseItemModel` |
+| `disease` | `DiseaseModel` | `BaseItemModel` |
+| `extendedTest` | `ExtendedTestModel` | `BaseItemModel` |
+| `critical` | `CriticalModel` | `LocationalItemModel` |
+| `injury` | `InjuryModel` | `LocationalItemModel` |
+| `money` | `MoneyModel` | `PhysicalItemModel` |
+| `cargo` | `CargoModel` | `PhysicalItemModel` |
+| `vehicleMod` | `VehicleModModel` | `PhysicalItemModel` |
+| `container` | `ContainerModel` | `EquippableItemModel` |
+| `ammunition` | `AmmunitionModel` | `PropertiesMixin(PhysicalItemModel)` |
+| `weapon` | `WeaponModel` | `PropertiesMixin(EquippableItemModel)` |
+| `armour` | `ArmourModel` | `PropertiesMixin(EquippableItemModel)` |
+| `trapping` | `TrappingModel` | `PropertiesMixin(EquippableItemModel)` |
+
+### Item Component Hierarchy
+
+```
+BaseItemModel
+  └── PhysicalItemModel          isPhysical=true; fields: quantity, encumbrance, price{gc,ss,bp}, availability, location
+        └── EquippableItemModel  adds: equipped.value
+        └── MoneyModel           adds: isMoney=true
+```
+
+**Key item flags/getters:**
+- `item.system.isPhysical` — true for weapon, armour, ammunition, trapping, container, money, cargo, vehicleMod
+- `item.system.isMoney` — true only for `money` type
+- `item.system.equipped.value` — boolean (EquippableItemModel and subclasses)
+- `item._stats?.compendiumSource` — UUID of the compendium entry this item was dragged from (set by Foundry automatically). Use this to get the "original" item; do **not** use `flags.core.sourceId` (legacy/migration only).
+
+---
+
+## Actor Sheet: Context Menu
+
+Defined in `BaseWFRP4eActorSheet._getContextMenuOptions()` (`src/sheets/actor/base.js:315`). Applied to any element with `[data-uuid]` on the sheet.
+
+Options (in order):
+| Name | Condition | Action |
+|------|-----------|--------|
+| Edit | any Item or ActiveEffect with uuid | opens item/effect sheet |
+| Remove | Item/Effect whose parent is this actor | deletes it |
+| Post to Chat | Item (any type) | `item.postItem()` — shows quantity dialog for physical items |
+| Buy More | physical, non-money, non-compendium Item | posts compendium source (via `_stats.compendiumSource`) or actor copy; `postItem(null)` to skip dialog (unlimited retrieval) |
+| Duplicate | physical, non-compendium Item | clones into actor |
+| Split | physical, non-compendium Item with quantity | prompts for split amount |
+
+`_getParent(el, selector)` is a helper that walks up the DOM to find the nearest ancestor matching `selector` — used throughout sheet event handlers.
+
+---
+
+## Posting Items to Chat (`PostedItemMessageModel`)
+
+File: `src/model/message/posted-item.js`
+
+```javascript
+// On any ItemWFRP4e:
+item.postItem()            // physical items: shows quantity dialog; non-physical: posts immediately
+item.postItem(null)        // skips dialog, unlimited retrieval
+item.postItem(3)           // posts with retrieval limit of 3
+
+// Directly (same thing):
+PostedItemMessageModel.create(item, quantity, mergeData)
+```
+
+`postQuantity` behaviour:
+- `undefined` — physical items show a dialog asking "how many can be retrieved"; answer left blank → unlimited
+- `null` — skips the dialog, posts as unlimited (strict `=== undefined` check in `create`)
+- number `n` — item can be dragged from chat at most `n` times; counter decrements on each retrieval
+
+The chat card supports haggling (±10% price), pay, and roll availability actions.
 
 ---
 
@@ -184,7 +247,6 @@ test.data = {
 ### Initiating a Test (from actor)
 
 ```javascript
-// From ActorWFRP4e (inherits WarhammerActor test setup methods):
 actor.setupCharacteristicTest(characteristicKey, options)
 actor.setupSkill(skillName, options)
 actor.setupWeaponTest(weaponItem, options)
@@ -207,6 +269,7 @@ Each `setup*` call opens the roll dialog for that test type and resolves to a co
 | `game.wfrp4e.config` | Alias for `CONFIG.WFRP4E` — characteristics, difficulty modifiers, item types, etc. |
 | `game.wfrp4e.utility` | `WFRP_Utility` instance |
 | `game.wfrp4e.tables` | `WFRP_Tables` instance |
+| `game.wfrp4e.market` | `MarketWFRP4e` (static class) — payment, availability rolls, money helpers |
 
 ---
 
