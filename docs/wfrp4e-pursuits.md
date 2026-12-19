@@ -1,6 +1,8 @@
 # WFRP4e Pursuits
 
-Developer reference for `packages/wfrp4e-pursuits`. Covers architecture, data shapes, workflows, and known gaps.
+Developer reference for `packages/wfrp4e-pursuits`. Covers architecture, data shapes and workflows.
+
+The package's own [SOURCE-MAP.md](../packages/wfrp4e-pursuits/docs/SOURCE-MAP.md) and [TESTING.md](../packages/wfrp4e-pursuits/docs/TESTING.md) are kept up to date with the code. Where this page differs, they are right.
 
 ---
 
@@ -18,7 +20,7 @@ wfrp4e-pursuits.mjs  (entry)
   │       └─ routes to simpleOnRenderHTML or complexOnRenderHTML
   │          which delegate all data-action clicks to handler maps
   │
-  └─ Hooks.on("wfrp4e:rollTest") → onTestRolled  (complex reroll tracking)
+  └─ Hooks.on("wfrp4e:rollTest") → onTestRolled  (reroll tracking)
 ```
 
 **Socket delegation** — `pursuit-shared.mjs:updateMessage()` checks `game.user.isGM`. If not GM, it calls `warhammer.apps.SocketHandlers.call("updateMessage", …, "GM")` so the GM client performs the actual `message.update()`. Non-GM users can join/leave groups; only the GM can start, resolve, and interact with catches.
@@ -27,16 +29,7 @@ wfrp4e-pursuits.mjs  (entry)
 
 ## Source File Map
 
-| File | Purpose | Key exports |
-|------|---------|-------------|
-| `src/wfrp4e-pursuits.mjs` | Entry point — registers command + hooks | — |
-| `src/commands/pursuit-command.mjs` | `/pursuit` command handler | `handlePursuitCommand(type)` |
-| `src/apps/pursuit-type-dialog.mjs` | Modal: simple vs complex selector | `PursuitTypeDialog.prompt()` |
-| `src/chat/pursuit-shared.mjs` | Shared participant utilities | `updateMessage`, `_getSelectedTokens`, `_tokensToParticipants`, `_mergeParticipants`, `_readParticipantOverrides` |
-| `src/chat/pursuit-message-simple.mjs` | Simple pursuit setup rendering + action handlers | `renderSimpleSetupContent`, `createSimpleSetupMessage`, `onRenderHTML` |
-| `src/chat/pursuit-message-complex.mjs` | Complex pursuit setup rendering + action handlers + reroll hook | `renderComplexSetupContent`, `createComplexSetupMessage`, `onRenderHTML`, `onTestRolled` |
-| `src/chat/pursuit-round-simple.mjs` | Simple round rendering + resolution | `renderSimpleRoundContent`, `resolveSimpleRound` |
-| `src/chat/pursuit-round-complex.mjs` | Complex round rendering + resolution + catch/escape helpers | `renderComplexRoundContent`, `resolveComplexRound`, `processComplexRoll`, `processComplexSkip`, `postCatchMessage`, `postEscapeMessage`, `onExcludePair`, `onIgnoreQuarry`, `onEndPursuit`, `_complexDistanceMoved`, `_applyPositionDelta`, `_isActiveComplexTurn`, `_allComplexActed`, `_matchPursuerToQuarry` |
+See [SOURCE-MAP.md](../packages/wfrp4e-pursuits/docs/SOURCE-MAP.md).
 
 ---
 
@@ -59,7 +52,7 @@ GM-only — non-GMs get an error notification. The `wfrp4e-up-in-arms` check is 
 | Hook | Handler | Purpose |
 |------|---------|---------|
 | `renderChatMessageHTML` | `simpleOnRenderHTML` / `complexOnRenderHTML` | Attach click/change listeners; strip `.gm-only` for non-GMs |
-| `wfrp4e:rollTest` | `onTestRolled` | Track rerolls in active complex pursuits |
+| `wfrp4e:rollTest` | `onTestRolled` | Track rerolls in active pursuits |
 
 ---
 
@@ -232,12 +225,11 @@ When a quarry member is caught **while other quarry members are still active**, 
 
 ---
 
-## Reroll Tracking (complex only)
+## Reroll Tracking
 
 The `wfrp4e:rollTest` hook fires for every completed test. The module ignores it unless:
-- `game.user.isGM` — only GM-initiated rerolls are tracked (known gap; see below)
 - `test.context.reroll === true`
-- `test.context.previousMessage` matches a `messageId` in an active complex pursuit's `slResults`
+- `test.context.previousMessage` is a test of an active pursuit: a participant's last action or an obstacle's Perception test (complex), or an entry in `slResults` (simple)
 
 When a match is found, a one-time `createChatMessage` hook is registered. At the time `wfrp4e:rollTest` fires, the new message ID does not yet exist. The listener fires on the next test message created and:
 1. Replaces the old SL entry with `newSl` and appends the new message ID.
@@ -279,37 +271,4 @@ When a match is found, a one-time `createChatMessage` hook is registered. At the
 
 ## Testing
 
-Unit tests live in `packages/wfrp4e-pursuits/tests/`, split by pursuit type:
-
-```
-tests/
-  setup.mjs               # Foundry VTT global stubs (loaded via vitest setupFiles)
-  complex/
-    active-turn.test.mjs      # _isActiveComplexTurn — initiative order
-    all-acted.test.mjs        # _allComplexActed — round completion check
-    complex-distance.test.mjs # _complexDistanceMoved — Character Progress Table
-    match-pursuer.test.mjs    # _matchPursuerToQuarry — catch pairing
-    position-delta.test.mjs   # _applyPositionDelta — per-roll position update
-    process-complex-roll.test.mjs  # processComplexRoll — integration
-  simple/
-    simple-resolution.test.mjs    # _simpleResolutionDelta — round resolution
-```
-
-Run with `npm test` (or `npm run test:watch`) from `packages/wfrp4e-pursuits`.
-
----
-
-## Known Gaps
-
-From `packages/wfrp4e-pursuits/docs/GAP-ANALYSIS.md`:
-
-| Feature | Status |
-|---------|--------|
-| Obstacles system | ❌ Not implemented |
-| Creating obstacles (quarry action) | ❌ Not implemented |
-| Exhaustion / round-threshold Endurance tests | ❌ Not implemented |
-| Initiative order enforcement (roll button gating) | ✅ Roll button only rendered inside `{{#if isActiveTurn}}` in the template; `processComplexRoll` also guards server-side via `_isActiveComplexTurn` |
-| Player reroll tracking | ⚠ `onTestRolled` returns early for non-GM — player Fate Point rerolls do not update pursuit SL |
-| "All rolled" indicator | ⚠ No visual cue; GM must inspect rows manually |
-| Resolve guard (missing rolls) | ⚠ Resolve Round always enabled; resolving early uses SL 0 for anyone who hasn't rolled |
-| Post-catch group split (simple) | ⚠ Simple pursuit just shows "caught" and completes; no mechanism to split groups |
+Unit tests (`npm test`) and end-to-end tests against a real Foundry (`npm run test:e2e`). See [TESTING.md](../packages/wfrp4e-pursuits/docs/TESTING.md).

@@ -46,15 +46,17 @@ cd packages/impmal && npm run lint && npm run fix-lint
 
 ## Testing
 
-`wfrp4e-pursuits` has a Vitest suite:
+| Package | Command | What |
+|---------|---------|------|
+| `wfrp4e-pursuits` | `npm test` | Unit tests with Foundry stubs |
+| `wfrp4e-pursuits` | `npm run test:e2e` | Headless, real Foundry. `test:e2e:browser` for Playwright |
+| `token-action-hud-impmal` | `npm test` | Headless, real Foundry |
+| `token-action-hud-wfrp4e` | `npm test` | Headless, real Foundry. Not on `master`, see [its docs](token-action-hud-wfrp4e.md) |
+| `wfrp4e-borderlands` | `npm test` | Unit tests |
 
-```bash
-cd packages/wfrp4e-pursuits
-npm test              # run once
-npm run test:watch    # watch mode
-```
+All other packages are tested by hand in Foundry.
 
-All other packages: manual testing through Foundry VTT only.
+Headless tests use [foundryvtt-test-framework](../packages/foundryvtt-test-framework/README.md). They download Foundry, the system and the modules, build the world described in `test-config.mjs`, and need a `.env` with a Foundry licence (see `.env.example` in each package). They can run while Foundry is open. `.env` and `.foundry-test/` hold the licence, Foundry and paid content: never commit or upload them.
 
 ## Debugging
 
@@ -86,5 +88,3 @@ git commit -m "chore: update wfrp4e submodule"
 ## Known Issues
 
 - wfrp4e and oldworld lack ESLint configs.
-- `packages/wfrp4e/TODO.md` tracks open wfrp4e bugs (bleeding/endurance, edit-test permissions, /pay, alcohol auto-add).
-- `packages/wfrp4e-pursuits/docs/GAP-ANALYSIS.md` tracks pursuit feature gaps.

@@ -288,4 +288,3 @@ Each `setup*` call opens the roll dialog for that test type and resolves to a co
 - Uses `scriptPacker.js` for `.db` script-data packs and `dbpacker.js` for Foundry DB packs.
 - `foundry-path.mjs` in the package root points to the local WFRP4e installation directory.
 - Linting is **not configured** for wfrp4e (ESLint only on warhammer-library and impmal).
-- Known issues: `packages/wfrp4e/TODO.md` (bleeding/endurance, edit-test permissions, /pay, alcohol).

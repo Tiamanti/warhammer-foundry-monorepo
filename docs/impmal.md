@@ -19,6 +19,7 @@ src/
       base.js               BaseActorModel extends BaseWarhammerActorModel
       character.js          CharacterModel
       npc.js                NPCModel
+      familiar.js           FamiliarModel
       patron.js             PatronModel
       standard.js           StandardModel (fallback)
       vehicle.js            VehicleModel
@@ -44,6 +45,7 @@ src/
     actors/
       character.js          CharacterSheet
       npc.js                NPCSheet
+      familiar.js           FamiliarSheet
       patron.js             PatronSheet
       vehicle.js            VehicleSheet
     items/
@@ -109,6 +111,7 @@ src/
 |------|-------|-------|
 | `character` | `CharacterModel` | `CharacterSheet` |
 | `npc` | `NPCModel` | `NPCSheet` |
+| `familiar` | `FamiliarModel` | `FamiliarSheet` |
 | `patron` | `PatronModel` | `PatronSheet` |
 | `vehicle` | `VehicleModel` | `VehicleSheet` |
 

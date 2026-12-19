@@ -6,9 +6,14 @@ Third-party module (upstream: Foundry-Workshop/token-action-hud-wfrp4e). Tiamant
 
 | Branch | Purpose |
 |--------|---------|
-| `master` | Tracks upstream |
-| `improvements` | Active development (Tiamanti additions) |
-| `release` | CI release target — push tags here to publish to GitHub Releases |
+| `master` | Tracks upstream. Has none of the work below |
+| `wfrp4e-10-fixes` | Fixes for wfrp4e 10 — upstream PR #30 |
+| `headless-tests` | Tests, on top of the fixes |
+| `weapon-menu` | Equip, reload and ammunition from the right-click menu, on top of the tests |
+| `vehicles` | Vehicle support, on top of `weapon-menu`. Start new work here until it is merged upstream |
+| `release` | All of the above plus the fork's CI — what gets published |
+
+Remotes: `origin` is upstream (Foundry-Workshop), `tiamanti` is the fork.
 
 ## Build
 
@@ -35,10 +40,10 @@ Both workflows use `${{github.repository}}` for all URLs — they resolve correc
 
 ### To release
 
-1. Ensure `improvements` changes are on the `release` branch.
-2. Bump `version` in `dist/module.json` (the `<<autoreplaced>>` placeholder is fine — CI fills it).
-3. Push a tag: `git tag v3.x.x && git push tiamanti v3.x.x`
-4. CI fills `url`, `manifest`, `download`, `readme`, `changelog`, `bugs` in `module.json` and uploads assets.
+1. Merge the feature branch into `release` with a merge commit.
+2. Rename `## Unreleased` in `CHANGELOG.md` to the new version and commit.
+3. Push the branch, then the tag: `git push tiamanti release`, then `git tag v3.x.x && git push tiamanti v3.x.x`.
+4. CI fills the version and URLs in `module.json` from the tag and uploads the assets.
 
 ## Module Manifest (`dist/module.json`)
 
@@ -57,6 +62,8 @@ All source lives in `dist/modules/`. Key files:
 | `constants.mjs` | Action types, group definitions, setting keys, item-type→group mapping |
 | `defaults.mjs` | Default group layout (exported as `DEFAULTS`) |
 | `settings.mjs` | Registers Foundry module settings |
+| `weaponMenu.mjs` | Right-click menu entries for equipping, reloading and ammunition, and the Ctrl + right-click damage shortcut |
+| `weaponTests.mjs` | `attack` and `reload`, shared by the HUD and the menu; `chooseRoller` picks the passenger for a vehicle |
 | `actionHelpers.mjs` | Shared roll helpers: `castOrChannel`, `testOptions`, `awardXP`, `pressedControl`, `askMagicMethod` |
 | `GroupAdvantage.js` | Renders the Advantage counter group in the HUD |
 | `apps/Help.mjs` | Help dialog |
@@ -90,7 +97,27 @@ Defined in `constants.mjs → tah.groups`. All groups have `type: 'system'`. Hig
 
 ## Actor Types Supported
 
-`character`, `npc`, `creature`. Multi-token selection gets a reduced utility-only action set.
+`character`, `npc`, `creature` and `vehicle`. Multi-token selection gets a reduced action set.
+
+### Vehicles
+
+`#buildVehicleActions` in `ActionHandler.mjs`. A vehicle makes no tests except Toughness: weapons, reloads and extended tests go through `actor.system.passengers.choose()`, crew roles through `role.system.roll(actor)`, and crew tests through `vehicleTest.system.roll()`.
+
+Groups that only vehicles have (`vehicleMorale`, `vehicleCrew`, `vehicleTest`, `vehicleMod`, `cargo`) are added with `addGroup()` at build time instead of in `defaults.mjs`. Core uses a saved layout instead of the defaults, so new default groups would not reach existing users.
+
+Morale and mood are rolled in a window the system does not expose, so the HUD calls the sheet's `rollMorale` and `rollMood` actions.
+
+## Right-click menu
+
+Core builds the menu once per render, so entries decide in `visible(target)` whether they apply, by `action.system.actionType`. The hook also runs with no actor (several tokens selected).
+
+- Core never calls `onClick` for a right click on an action with `hasContextMenu`. To keep Ctrl + right-click as the damage shortcut, `keepDamageShortcut` turns the menu off on `pointerdown` while Ctrl is held.
+- Equipping resets `offhand`, so the offhand is set in a second update.
+- Reloading is an extended test that the system creates when a weapon is emptied, linked by the weapon flag `wfrp4e.reloading`. wfrp4e throws if `reload: true` is passed for a weapon without ammunition.
+
+## Tests
+
+On every branch from `headless-tests` on: `npm test`, see `tests/README.md` there. They need `.env` with a Foundry licence. `.env`, `.foundry-test/` and `test-results/` are not ignored by upstream's `.gitignore` on `master`, so they are listed in this clone's `.git/info/exclude`. Never commit them: they hold the licence, Foundry and paid content.
 
 ## Forien Armoury Integration
 

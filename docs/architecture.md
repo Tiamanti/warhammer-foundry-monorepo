@@ -12,11 +12,18 @@ warhammer-library  (warhammer-lib)
 token-action-hud   (third-party core)
     ↑
     ├── token-action-hud-impmal   (owned adapter)
-    └── token-action-hud-wfrp4e  (third-party adapter, reference only)
+    └── token-action-hud-wfrp4e  (adapter, fork of Foundry-Workshop)
 
 wfrp4e
     ↑
-    └── wfrp4e-pursuits  (module — extends wfrp4e commands + hooks)
+    ├── wfrp4e-pursuits     (module — extends wfrp4e commands + hooks)
+    └── wfrp4e-borderlands  (module — region generator)
+
+foundryvtt-test-framework   (npm package, dev dependency)
+    ↑
+    ├── wfrp4e-pursuits
+    ├── token-action-hud-impmal
+    └── token-action-hud-wfrp4e   (not on master)
 ```
 
 Each package is an independent git submodule. The library is a Foundry VTT library module (not playable), loaded before any system.

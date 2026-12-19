@@ -20,12 +20,14 @@ NPM workspace monorepo. Foundry VTT 14.x, ES modules, Rollup. Each package is a 
 | `packages/maledictum-expanded` | `maledictum-expanded` | NPC compendium expansion for ImpMal |
 | `packages/token-action-hud-impmal` | `token-action-hud-imperium-maledictum` | TAH adapter for ImpMal |
 | `packages/wfrp4e-pursuits` | `wfrp4e-pursuits` | Pursuit mechanics module for WFRP4e |
+| `packages/foundryvtt-test-framework` | — | npm package `foundryvtt-test-framework`: tests modules against a real Foundry, headless or in a browser (public repo) |
+| `packages/wfrp4e-borderlands` | `wfrp4e-borderlands` | Borderlands (Renegade Crowns) region generator for WFRP4e — all 6 phases + settings implemented |
 
 **Forked third-party** (Tiamanti fork, release to own GitHub only):
 
 | Dir | ID | Description |
 |-----|-----|-------------|
-| `packages/token-action-hud-wfrp4e` | `token-action-hud-wfrp4e` | TAH adapter for WFRP4e — source in `dist/modules/`, release branch publishes to Tiamanti GitHub |
+| `packages/token-action-hud-wfrp4e` | `token-action-hud-wfrp4e` | TAH adapter for WFRP4e — source in `dist/modules/`. `master` is plain upstream; our features are on `release`, which publishes to Tiamanti GitHub |
 
 **Third-party reference only** (not built here): `token-action-hud`.
 
@@ -57,7 +59,9 @@ npm run build:all      # all packages — from repo root
 - [Build System](docs/build.md) — Rollup config, foundry-path, plugins, packers
 - [Development](docs/development.md) — setup, linting, debugging, submodule workflow
 - [wfrp4e-pursuits](docs/wfrp4e-pursuits.md) — pursuit module architecture and data shapes
+- [wfrp4e-borderlands](packages/wfrp4e-borderlands/docs/SOURCE-MAP.md) — Borderlands region generator: source map, phase pipeline, data shape
 - [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture and roll API
 - [maledictum-expanded](docs/maledictum-expanded.md) — NPC compendium expansion: RTF pipeline, pack structure, config extensions
 - [ImpMal System Structure](docs/impmal-system-structure.md) — ImpMal pack layout, item types/schemas, LevelDB key format, system registries
+- [foundryvtt-test-framework](packages/foundryvtt-test-framework/README.md) — headless tests, world definitions, [wfrp4e](packages/foundryvtt-test-framework/docs/wfrp4e.md) and [impmal](packages/foundryvtt-test-framework/docs/impmal.md) actor helpers
 - [Token Action HUD WFRP4e](docs/token-action-hud-wfrp4e.md) — fork branch/release pipeline, architecture, action groups, settings

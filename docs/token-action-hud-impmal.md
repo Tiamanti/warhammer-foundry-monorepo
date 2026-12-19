@@ -19,7 +19,7 @@ TAH Core (token-action-hud-core v2.1.x)
        getActionHandler()   → ActionHandlerImpmal
        getRollHandler()     → RollHandlerImpmal
        registerDefaults()   → layout + groups
-       registerSettings()   → (empty for now)
+       registerSettings()   → bypassDefault, shiftRollMode
 ```
 
 ### Critical: deferred class inheritance
@@ -48,7 +48,7 @@ Example groupIds received at runtime:
 ```
 ["characteristics","skills","talents","combat","powers","inventory","utility",
  "characteristic","specialisation","talent","trait","boonLiability",
- "weapon","ammo","combatAction","warpCharge","power",
+ "weapon","ammo","combatAction","warpCharge","power","condition",
  "protection","forceField","equipment","augmetic","utility","restRecover"]
 ```
 
@@ -71,6 +71,7 @@ Tab order in the layout array controls display order in the HUD. Current layout:
 | Talents & Traits | talent, trait, boonLiability |
 | Combat | weapon, ammo, combatAction |
 | Psychic Powers | warpCharge, power |
+| Conditions | condition |
 | Inventory | protection, forceField, equipment, augmetic |
 | Utility | utility, restRecover |
 
@@ -88,7 +89,9 @@ TAH Core renders each action via `action.hbs`. Key fields on the action object:
 | `name` | string | escaped text | Button label |
 | `useRawHtmlName` | boolean | — | Set `true` to render `name` as raw HTML (triple-brace) |
 | `img` | string | background-image URL | Set `''` to suppress the icon |
-| `encodedValue` | string | — | Passed to `handleActionClick` |
+| `onClick` | function | — | Called on click |
+| `system` | object | — | Own data, read by the context menu (`actionType`) |
+| `hasContextMenu` | boolean | — | Right click opens the menu instead of calling `onClick` |
 | `cssClass` | string | applied to `<button>` | Use for visual states |
 | `active` | boolean | — | TAH Core's own active state; adds a highlight class |
 | `tooltip` | string | shown on hover | |
@@ -199,8 +202,6 @@ The `charge > threshold` condition determines Psychic Mastery vs Purge:
 - `charge <= threshold`: clicking triggers a Purge roll
 - `charge > threshold`: clicking triggers a Psychic Mastery test
 
-This is encoded into the `encodedValue` at action-build time so the RollHandler does not need to re-read warp state.
-
 ### Psychic Powers (items)
 
 ```javascript
@@ -233,6 +234,16 @@ actor.system.combat.wounds.value          // current wound count (increases with
 // Heal = subtract from wounds.value, floor at 0
 ```
 
+`#showWounds` puts `value/max` on the Characteristics tab with `addGroupInfo`, coloured by what is left (`tah-impmal-healthy`, `-medium`, `-danger`, `-death`).
+
+### Attack traits (items)
+
+```javascript
+// item.type === 'trait'
+item.system.attack.enabled       // whether the trait is an attack
+item.system.attackData           // { skillTotal, damage, traits, specialisation }
+```
+
 ---
 
 ## Roll API (ImpMal actor methods)
@@ -243,6 +254,7 @@ actor.system.combat.wounds.value          // current wound count (increases with
 | Base skill | `actor.setupSkillTest({ key })` | key e.g. `"awareness"` |
 | Specialisation | `actor.setupSkillTest({ itemId })` | itemId of the specialisation item |
 | Weapon | `actor.setupWeaponTest(itemId)` | itemId of the weapon item |
+| Attack trait | `actor.setupTraitTest(itemId)` | only for traits with `attack.enabled` |
 | Psychic power | `actor.setupPowerTest(itemId)` | itemId of the power item |
 | Psychic mastery | `actor.setupSkillTest({ key: 'psychic' }, { warp: actor.system.warp.state })` | second arg pre-fills warp state |
 | Purge | `actor.purge()` | opens confirmation dialog in non-combat |
@@ -250,11 +262,20 @@ actor.system.combat.wounds.value          // current wound count (increases with
 | Clear combat action | `actor.clearAction()` | removes current action selection |
 | Roll initiative | `actor.rollInitiative({ createCombatants: true })` | |
 
+Every `setup…Test` method takes a context as its second argument. `#testContext()` builds it from the modifier keys and settings:
+
+| Input | Context |
+|-------|---------|
+| Alt, or the `bypassDefault` setting (Alt then reverses it) | `{ skipDialog: true }` |
+| Shift | `{ fields: { rollMode } }`, from the `shiftRollMode` setting |
+
+The dialogs change the context they are given, so each actor needs its own copy. `actor.purge()` takes no context, so the keys do not affect it.
+
 ---
 
 ## Click handling
 
-All actions use TAH Core 2.0's `onClick` property — a function stored directly on the action object and called by TAH Core on click. There is no `encodedValue` and no `RollHandler` logic; `RollHandler` is an empty stub kept only because `SystemManager.getRollHandler()` must return something.
+Actions use TAH Core 2.0's `onClick` property — a function stored directly on the action object and called by TAH Core on click. There is no `encodedValue` and no `RollHandler` logic; `RollHandler` is an empty stub kept only because `SystemManager.getRollHandler()` must return something.
 
 All click logic lives in private methods on `ActionHandlerImpmal`:
 
@@ -268,10 +289,11 @@ All click logic lives in private methods on `ActionHandlerImpmal`:
 | Combat Action | `actor.useAction(key)` / `actor.clearAction()` (toggles) |
 | Warp Charge | psychic mastery test if `charge > threshold`, else `actor.purge()` |
 | Power | `actor.setupPowerTest(item.id)` |
-| Talent / Trait / Boon-Liability / Inventory | `item.sendToChat()` or `item.sheet.render(true)` |
+| Trait with an attack | `actor.setupTraitTest(item.id)` |
+| Talent / other Trait / Boon-Liability / Inventory | `item.postItem()` |
 | Rest (6h / Day) | heals TGH bonus wounds × multiplier, posts chat message |
 | Initiative | `actor.rollInitiative({ createCombatants: true })` |
-| Initiative All | same, iterating `canvas.tokens.controlled` |
+| Initiative All | same, for each of `this.actors` |
 | End Turn | `game.combat.nextTurn()` |
 | Condition | tiered toggle: none → minor → major → remove |
 
@@ -293,7 +315,7 @@ Used by ammo `onClick`.
 
 ## Context menus
 
-Right-clicking an action opens a TAH Core 2.1 context menu. The hook is registered inside `tokenActionHudCoreApiReady` in the entry point. Each item uses `visible` to guard against firing on wrong action types — `action.system.actionType` is set at build time on every action that participates.
+Right-clicking an action opens a TAH Core 2.1 context menu. The hook is registered inside `tokenActionHudCoreApiReady` in the entry point. Each item uses `visible` to guard against firing on wrong action types — `action.system.actionType` is set at build time on every action that participates. TAH Core also runs the hook when several tokens are selected, and `hudManager.actor` is then `null`.
 
 | Action type | Context menu items |
 |-------------|-------------------|
@@ -360,10 +382,24 @@ Copy `foundry-path.example.js` → `foundry-path.js` and set the path to your lo
 
 ## TAH Core version notes
 
-- **Installed version**: `token-action-hud-core` v2.1.1 by Larkinabout (`https://github.com/Larkinabout/fvtt-token-action-hud-core`)
+- **Tested version**: `token-action-hud-core` v2.1.2 by Larkinabout (`https://github.com/Larkinabout/fvtt-token-action-hud-core`)
 - The Drental repo (`https://github.com/Drental/fvtt-tokenactionhud`) is the old original codebase and should not be confused with the maintained fork
 - `requiredCoreModuleVersion: '2'` in `constants.mjs` — major version only, as supported since core 2.1
 - In Foundry v14, the core uses `foundry.applications.handlebars.loadTemplates()` to register Handlebars partials — this only runs if `tokenActionHudSystemReady` fires successfully from the adapter
+
+---
+
+## Familiars
+
+Familiars get the NPC HUD. Their actor type is `familiar` since impmal 4.1.0, and was `impmal-inquisition.familiar` before. `CREATURE_TYPES` in `ActionHandler.mjs` lists both.
+
+---
+
+## Tests
+
+`npm test` runs the HUD in a real Foundry on a simulated DOM, with [foundryvtt-test-framework](../packages/foundryvtt-test-framework/README.md). Setup is described in the package's `tests/README.md`. `tests/actors.test.mjs` runs the same tests for a character, an NPC and a familiar.
+
+**Releasing:** a push to `master` that changes the version in `module.json` tags it, publishes a GitHub release and submits it to the Foundry registry.
 
 ---
 
