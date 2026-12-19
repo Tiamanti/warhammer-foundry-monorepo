@@ -28,3 +28,6 @@
 [submodule "packages/maledictum-expanded"]
 	path = packages/maledictum-expanded
 	url = git@github.com:Tiamanti/maledictum-expanded.git
+[submodule "packages/wfrp4e-borderlands"]
+	path = packages/wfrp4e-borderlands
+	url = git@github.com:Tiamanti/WFRP4e-Borderlands.git
