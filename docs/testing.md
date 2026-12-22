@@ -7,7 +7,7 @@ How the packages are tested, how to run the tests, and how to add them to anothe
 | Package | Unit | Headless | Browser |
 |---------|------|----------|---------|
 | `wfrp4e-pursuits` | `npm test` | `npm run test:e2e` | `npm run test:e2e:browser` |
-| `wfrp4e-borderlands` | `npm test` | `npm run test:e2e` | — |
+| `wfrp4e-borderlands` | `npm test` | `npm run test:e2e` | `npm run test:e2e:browser` (illustrated maps only) |
 | `token-action-hud-impmal` | — | `npm test` | — |
 | `token-action-hud-wfrp4e` | — | `npm test` | — |
 
