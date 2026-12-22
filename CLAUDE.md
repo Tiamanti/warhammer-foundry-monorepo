@@ -58,6 +58,7 @@ npm run build:all      # all packages — from repo root
 - [oldworld](docs/oldworld.md) — source file map, actor/item types, roll system, differences from wfrp4e
 - [Build System](docs/build.md) — Rollup config, foundry-path, plugins, packers
 - [Development](docs/development.md) — setup, linting, debugging, submodule workflow
+- [Testing](docs/testing.md) — unit, headless and browser tests per package: running, writing and adding them
 - [wfrp4e-pursuits](docs/wfrp4e-pursuits.md) — pursuit module architecture and data shapes
 - [wfrp4e-borderlands](packages/wfrp4e-borderlands/docs/SOURCE-MAP.md) — Borderlands region generator: source map, phase pipeline, data shape
 - [Token Action HUD ImpMal](docs/token-action-hud-impmal.md) — TAH adapter architecture and roll API
